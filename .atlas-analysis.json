@@ -1,0 +1,128 @@
+{
+  "projectType": "framework",
+  "projectName": "OpenWrt",
+  "projectDescription": "OpenWrt is a Linux-based embedded operating system and firmware build framework for routers and embedded devices, providing a fully writable filesystem with package management.",
+  "theme": "aspen",
+  "primaryColor": "#267ba2",
+  "lightColor": "#afd4e4",
+  "darkColor": "#516e82",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "supported-devices"
+            ]
+          },
+          {
+            "group": "Build System",
+            "pages": [
+              "build-system/overview",
+              "build-system/requirements",
+              "build-system/configuration",
+              "build-system/building-firmware",
+              "build-system/feeds"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/architecture",
+              "concepts/package-manager",
+              "concepts/uci-system",
+              "concepts/init-system",
+              "concepts/filesystem"
+            ]
+          },
+          {
+            "group": "Networking",
+            "pages": [
+              "networking/overview",
+              "networking/interfaces",
+              "networking/wireless",
+              "networking/ipv6",
+              "networking/firewall"
+            ]
+          },
+          {
+            "group": "Package Development",
+            "pages": [
+              "package-development/creating-packages",
+              "package-development/package-makefile",
+              "package-development/feeds",
+              "package-development/submitting-patches"
+            ]
+          },
+          {
+            "group": "Target & Platform",
+            "pages": [
+              "targets/overview",
+              "targets/adding-targets",
+              "targets/kernel-configuration",
+              "targets/image-generation"
+            ]
+          },
+          {
+            "group": "Toolchain",
+            "pages": [
+              "toolchain/overview",
+              "toolchain/gcc",
+              "toolchain/musl-libc",
+              "toolchain/cross-compilation"
+            ]
+          },
+          {
+            "group": "System Packages",
+            "pages": [
+              "system/ubus",
+              "system/uci",
+              "system/procd",
+              "system/opkg"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/makefile-variables",
+              "reference/image-variables",
+              "reference/package-flags",
+              "reference/scripts",
+              "reference/faq"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Complete cross-compilation build system targeting 40+ CPU architectures",
+    "Fully writable filesystem with opkg package manager",
+    "Feed-based package management system for modular packages",
+    "UCI (Unified Configuration Interface) for centralized device configuration",
+    "procd init system for service management on embedded devices",
+    "ubus inter-process communication bus",
+    "Extensive hardware support: x86, ARM, MIPS, RISC-V, and more",
+    "Image Builder for creating customized firmware without full rebuild",
+    "SDK for developing and porting packages without building the full toolchain",
+    "LuCI web interface integration for browser-based device management"
+  ],
+  "publicApiSurface": [
+    "make menuconfig — interactive firmware configuration",
+    "make — build firmware, toolchain, and packages",
+    "./scripts/feeds update -a — update all package feeds",
+    "./scripts/feeds install -a — install all feed packages",
+    "make package/<name>/compile — build a single package",
+    "make target/linux/compile — compile Linux kernel",
+    "make toolchain/install — build and install cross-compilation toolchain",
+    "make image — generate firmware image",
+    "make dirclean — full clean of build directory",
+    "opkg install/remove/update — runtime package management on device",
+    "uci get/set/commit — unified configuration interface CLI",
+    "ubus call — inter-process communication bus CLI"
+  ]
+}
