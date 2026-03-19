@@ -1,0 +1,188 @@
+---
+title: "Frequently Asked Questions"
+description: "Common questions and answers about building, configuring, and running OpenWrt."
+---
+
+<AccordionGroup>
+  <Accordion title="How long does the first build take?">
+    The first full build takes approximately **30 to 90 minutes** on modern hardware, depending on:
+
+    - CPU speed and number of cores (the build uses parallel compilation)
+    - Whether the toolchain needs to be compiled from scratch (it does on the first run)
+    - Network speed for downloading source archives
+    - Disk I/O speed
+
+    A typical 8-core machine can complete a full build in 30–45 minutes. Subsequent builds that only recompile changed packages are much faster (seconds to a few minutes).
+
+    To maximize build speed:
+
+    ```bash
+    # Use all available CPU cores
+    make -j$(nproc)
+    ```
+  </Accordion>
+
+  <Accordion title="Why does my build fail with 'No rule to make target'?">
+    This error almost always means you have not run the feed setup steps. After a fresh clone, you must install the packages from the configured feeds:
+
+    ```bash
+    ./scripts/feeds update -a
+    ./scripts/feeds install -a
+    ```
+
+    Then run `make menuconfig` to select your target and packages, and rebuild.
+
+    Other possible causes:
+    - A package dependency references a package that is not installed from any feed
+    - A package name was changed and your `.config` references the old name (run `make defconfig` to clean it up)
+  </Accordion>
+
+  <Accordion title="How do I add a package to the firmware image?">
+    Run `make menuconfig` and navigate to the package category. Packages have three states:
+
+    | Key | State | Meaning |
+    |-----|-------|---------|
+    | `y` | Built-in | Package is compiled into the firmware image |
+    | `m` | Module | Package is compiled as a `.ipk` but not included in the image |
+    | `n` / space | Excluded | Package is not built |
+
+    Press `y` on a package to include it in the firmware. Press `m` to build it as an installable package only.
+
+    Alternatively, set it in a minimal config file:
+
+    ```text
+    CONFIG_PACKAGE_curl=y
+    ```
+  </Accordion>
+
+  <Accordion title="Can I build OpenWrt on Windows?">
+    **No**, not directly. OpenWrt requires a case-sensitive filesystem and a POSIX-compatible build environment, which Windows does not provide natively.
+
+    Supported options:
+
+    - **WSL2** (Windows Subsystem for Linux 2): Install Ubuntu or Debian from the Microsoft Store. Make sure to work inside the WSL2 filesystem (e.g., `~/openwrt`), not inside `/mnt/c/` (which is a case-insensitive NTFS mount).
+    - **Linux VM**: Use VirtualBox, VMware, or Hyper-V with a Linux guest.
+    - **Native Linux**: The recommended approach.
+    - **macOS**: Supported with Homebrew dependencies, but requires a case-sensitive volume.
+
+    <Warning>
+    Building on `/mnt/c/` or any NTFS path under WSL will fail. Always use the native Linux filesystem inside WSL2.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="How do I update a single package without rebuilding everything?">
+    Use the package-specific compile target:
+
+    ```bash
+    # Recompile a single package
+    make package/curl/compile V=s
+
+    # Clean and recompile
+    make package/curl/{clean,compile} V=s
+
+    # Recompile and re-create the .ipk
+    make package/curl/compile package/index V=s
+    ```
+
+    To rebuild the final image after recompiling packages:
+
+    ```bash
+    make target/install
+    make package/index
+    ```
+  </Accordion>
+
+  <Accordion title="How do I preserve my configuration across sysupgrade?">
+    The `sysupgrade` command reads `/etc/sysupgrade.conf` to determine which files to back up before flashing and restore afterward.
+
+    Add files or directories to preserve:
+
+    ```text
+    # /etc/sysupgrade.conf
+    /etc/config/
+    /etc/dropbear/
+    /etc/opkg/customfeeds.conf
+    /root/.ssh/
+    ```
+
+    During a sysupgrade, these files are archived to RAM, the new firmware is flashed, and the files are restored to the overlay.
+
+    <Note>
+    Files in `/etc/config/` are preserved by default. Only add extra paths for files outside the standard config location.
+    </Note>
+  </Accordion>
+
+  <Accordion title="What is the difference between factory and sysupgrade images?">
+    | Image Type | Used For | Characteristics |
+    |-----------|----------|----------------|
+    | **factory** | First installation from the device's original vendor firmware | Often includes a vendor-specific header, checksum, or partition layout required by the vendor's bootloader or web UI |
+    | **sysupgrade** | Upgrading an existing OpenWrt installation | Simpler format; just kernel + rootfs in the layout expected by the OpenWrt `sysupgrade` script |
+
+    Using the wrong image type will typically result in a failed or bricked flash. Always use:
+    - `factory` image when flashing from the vendor's stock firmware for the first time
+    - `sysupgrade` image when upgrading from an existing OpenWrt installation
+  </Accordion>
+
+  <Accordion title="How do I enable SSH on a fresh OpenWrt install?">
+    SSH (via Dropbear) is **enabled by default** on the LAN interface in a standard OpenWrt installation.
+
+    To connect:
+
+    ```bash
+    ssh root@192.168.1.1
+    ```
+
+    On a fresh install, there is **no password** for the root account. You will be prompted to set one via the web interface (LuCI) or via the CLI:
+
+    ```bash
+    passwd
+    ```
+
+    If SSH is not accessible:
+    - Verify you are connected to the LAN port (not WAN)
+    - Check that the firewall is not blocking port 22 on the LAN
+    - Ensure Dropbear is running: `/etc/init.d/dropbear status`
+  </Accordion>
+
+  <Accordion title="How do I reset OpenWrt to factory defaults?">
+    To reset OpenWrt to its defaults (clearing the overlay partition):
+
+    ```bash
+    # Reset and reboot in one step
+    firstboot && reboot
+
+    # Or: just wipe the overlay without rebooting immediately
+    firstboot
+    ```
+
+    `firstboot` calls `jffs2reset` (or the equivalent for your filesystem) which marks the overlay for erasure. On the next boot, the device starts fresh from the read-only SquashFS base.
+
+    <Warning>
+    All installed packages, configuration changes, and added files will be lost. Make sure to back up `/etc/config/` first if needed.
+    </Warning>
+
+    Alternatively, use the hardware reset button if your device supports it (typically hold for 10 seconds during boot, behavior varies by device).
+  </Accordion>
+
+  <Accordion title="Where are the build logs?">
+    By default, the build outputs to the terminal with minimal verbosity. To capture detailed logs:
+
+    ```bash
+    # Verbose output showing all commands
+    make V=s 2>&1 | tee build.log
+
+    # Verbose output for a single package
+    make package/curl/compile V=s 2>&1 | tee curl-build.log
+    ```
+
+    The `V=s` flag enables verbose mode showing every command executed. The `2>&1` redirects stderr (where most build errors appear) to stdout so `tee` can capture both.
+
+    If `CONFIG_BUILD_LOG=y` is set in `.config`, per-package logs are automatically saved to `logs/` in the build root.
+
+    To find the specific error in a long log:
+
+    ```bash
+    grep -i 'error:' build.log | head -20
+    ```
+  </Accordion>
+</AccordionGroup>

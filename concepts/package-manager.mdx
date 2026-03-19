@@ -1,0 +1,127 @@
+---
+title: "Package Manager (opkg)"
+description: "Install, remove, and manage software packages on OpenWrt using opkg, the lightweight embedded package manager."
+---
+
+**opkg** (Open PacKaGe management) is the default package manager for OpenWrt. It is a lightweight tool designed for embedded Linux systems that handles `.ipk` packages — the same format used by Entware and historically by the NSLU2 project. opkg resolves dependencies recursively and can install packages from remote repositories over the network.
+
+<Info>
+  OpenWrt also supports **apk** (Alpine Package Keeper) as an alternative to opkg on newer builds. Check your firmware's configuration to see which is active.
+</Info>
+
+## Repository Configuration
+
+opkg fetches package lists and packages from feeds defined in `/etc/opkg/distfeeds.conf`. This file is auto-generated for your specific target and release:
+
+```text
+src/gz openwrt_core https://downloads.openwrt.org/releases/23.05.0/targets/ath79/generic/packages
+src/gz openwrt_base https://downloads.openwrt.org/releases/23.05.0/packages/mips_24kc/base
+src/gz openwrt_luci https://downloads.openwrt.org/releases/23.05.0/packages/mips_24kc/luci
+src/gz openwrt_packages https://downloads.openwrt.org/releases/23.05.0/packages/mips_24kc/packages
+src/gz openwrt_routing https://downloads.openwrt.org/releases/23.05.0/packages/mips_24kc/routing
+```
+
+You can add custom or community feeds in `/etc/opkg/customfeeds.conf` to avoid overwriting the auto-generated distfeeds on upgrade.
+
+## Common Commands
+
+### Update Package Lists
+
+Always run this before installing packages. It downloads the current package index from all configured feeds.
+
+```bash
+opkg update
+```
+
+### Install a Package
+
+```bash
+opkg install <package>
+```
+
+**Example:**
+```bash
+opkg install tcpdump
+```
+
+opkg automatically resolves and installs any missing dependencies.
+
+### Remove a Package
+
+```bash
+opkg remove <package>
+```
+
+Add `--autoremove` to also remove dependencies that are no longer needed:
+
+```bash
+opkg remove <package> --autoremove
+```
+
+### List Available Packages
+
+```bash
+opkg list
+```
+
+Filter by name pattern:
+
+```bash
+opkg list | grep luci
+```
+
+### List Installed Packages
+
+```bash
+opkg list-installed
+```
+
+### Show Package Information
+
+Displays version, description, dependencies, and installation status:
+
+```bash
+opkg info <package>
+```
+
+**Example:**
+```bash
+opkg info dnsmasq
+```
+
+### List Files Installed by a Package
+
+```bash
+opkg files <package>
+```
+
+**Example:**
+```bash
+opkg files uci
+```
+
+## Built-in vs. Runtime Packages
+
+Packages can be included in OpenWrt in two ways:
+
+| Method | How | Trade-off |
+|---|---|---|
+| **Built into firmware** | Selected via `make menuconfig` at build time, compiled into the firmware image | Always available, survives factory reset, uses flash space |
+| **Installed at runtime** | Installed via `opkg install` after the device is running | Flexible, but requires network access and writable storage |
+
+<Warning>
+  **Flash storage constraints:** Most consumer routers have only 4–16 MB of flash. After accounting for the base system, you may have only 1–4 MB of usable overlay space. Check available space with `df -h` before installing large packages.
+</Warning>
+
+## Storage Considerations
+
+opkg installs packages into the writable overlay filesystem (see [Filesystem Layout](/concepts/filesystem)). On flash-constrained devices:
+
+- Prefer small, targeted packages over large meta-packages
+- Use `opkg list-installed` to audit what is installed
+- Consider using a USB drive or external storage as an extroot to expand available space
+- Packages installed at runtime are **not automatically preserved across `sysupgrade`** unless explicitly listed in `/etc/sysupgrade.conf`
+
+<Tip>
+  To persist a list of runtime-installed packages across firmware upgrades, save the output of `opkg list-installed` and reinstall after upgrading.
+</Tip>

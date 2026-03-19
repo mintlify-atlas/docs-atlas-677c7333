@@ -1,0 +1,90 @@
+---
+title: "Architecture"
+description: "How OpenWrt is structured as a layered embedded Linux operating system, from hardware to the web interface."
+---
+
+OpenWrt is a Linux operating system for embedded devices. Rather than shipping a single static firmware, it provides a fully writable filesystem with package management — giving you complete control over what runs on the device.
+
+## System Layers
+
+<Steps>
+  <Step title="Hardware">
+    The physical device: CPU, flash storage, RAM, network interfaces, and peripherals. OpenWrt targets a wide range of architectures including ARM, MIPS, x86, and RISC-V.
+  </Step>
+
+  <Step title="Bootloader">
+    Typically U-Boot. Responsible for initializing hardware, loading the kernel from flash into RAM, and passing device tree information to the kernel.
+  </Step>
+
+  <Step title="Linux Kernel">
+    A cross-compiled Linux kernel tuned for the target device. Handles hardware abstraction, networking, filesystems, and device drivers (loaded via `kmodloader`).
+  </Step>
+
+  <Step title="Core Libraries">
+    **musl libc** — a lightweight, standards-compliant C library used instead of glibc to minimize footprint on constrained devices. Supplemented by **libubox**, a core utility library used by most OpenWrt daemons.
+  </Step>
+
+  <Step title="OpenWrt Daemons">
+    The essential userspace layer:
+    - **procd** — PID 1, service supervisor, and watchdog
+    - **ubusd** — the inter-process communication (IPC) bus daemon
+    - **uci** — the Unified Configuration Interface
+
+    These three subsystems underpin every other service on the system.
+  </Step>
+
+  <Step title="Packages">
+    Additional software installed via **opkg** (or apk). This includes network daemons (netifd, dnsmasq, firewall4), VPN clients, monitoring tools, and any user-installed software.
+  </Step>
+
+  <Step title="LuCI Web Interface">
+    An optional web-based management UI built in Lua. LuCI communicates with the underlying system via ubus and UCI, and is itself installed as an opkg package.
+  </Step>
+</Steps>
+
+## Boot Sequence
+
+After the bootloader hands off to the kernel, the following sequence occurs:
+
+```text
+Kernel
+  └─ mounts OverlayFS (squashfs base + jffs2/ext4 overlay)
+  └─ spawns /sbin/init (procd)
+        └─ procd starts ubusd (IPC bus)
+        └─ /etc/inittab → /etc/init.d/rcS S boot
+              └─ boot (START=10): mounts filesystems, loads kernel modules
+              └─ system (START=10): applies hostname, timezone via UCI
+              └─ network services, firewall, daemons (ordered by START priority)
+        └─ procd supervises all running services
+        └─ hotplug events dispatched to /etc/hotplug.d/
+```
+
+Service start order is controlled by the `START` variable in each `/etc/init.d/` script. Lower numbers start earlier. The `rcS` script walks `/etc/rc.d/S*` symlinks created by `enable`.
+
+## Build System vs. Runtime
+
+OpenWrt has two distinct operational modes:
+
+| Context | Description |
+|---|---|
+| **Build system** | Runs on a Linux/macOS host. Uses `make menuconfig`, cross-compiles the kernel and packages, and produces flashable firmware images (`.bin`, `.img`). |
+| **Runtime** | Runs on the target device. Uses `opkg` to install/remove packages, `uci` to configure services, and `/etc/init.d/` scripts to manage running daemons. |
+
+Packages can be baked into the firmware image at build time (for space efficiency) or installed at runtime via opkg (for flexibility).
+
+## Core Subsystems
+
+<CardGroup cols={2}>
+  <Card title="Package Manager (opkg)" icon="box" href="/concepts/package-manager">
+    Install, remove, and query software packages with opkg.
+  </Card>
+  <Card title="UCI — Unified Configuration Interface" icon="sliders" href="/concepts/uci-system">
+    Centralized configuration system for all OpenWrt services.
+  </Card>
+  <Card title="Init System (procd)" icon="play" href="/concepts/init-system">
+    PID 1, service supervision, and hotplug event handling.
+  </Card>
+  <Card title="Filesystem Layout" icon="folder" href="/concepts/filesystem">
+    OverlayFS, directory structure, and firmware upgrades.
+  </Card>
+</CardGroup>

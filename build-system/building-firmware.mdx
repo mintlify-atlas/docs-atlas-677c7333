@@ -1,0 +1,141 @@
+---
+title: "Building Firmware"
+description: "How to run the OpenWrt build system to compile firmware, build individual packages, and clean build artifacts."
+---
+
+Once you have [configured the build](/build-system/configuration), you are ready to compile. The build system downloads all source archives automatically, so an internet connection is required for the first build.
+
+## Full build
+
+```bash
+make
+```
+
+This invokes the `world` target, which runs the complete build pipeline: tools → toolchain → kernel → packages → firmware images.
+
+### Parallel build
+
+Pass `-j` to use multiple CPU cores and significantly reduce build time:
+
+```bash
+make -j$(nproc)
+```
+
+<Tip>
+  For the very first build, `-j$(nproc)` is safe. On subsequent builds with incremental changes, parallel builds can occasionally produce confusing error output because log lines from multiple jobs interleave. Use `make -j$(nproc) V=s 2>&1 | tee build.log` to capture everything.
+</Tip>
+
+### Verbose output
+
+Append `V=s` to see every compiler invocation:
+
+```bash
+make V=s
+```
+
+### Capturing a build log
+
+```bash
+make V=s 2>&1 | tee build.log
+```
+
+Both stdout and stderr are captured. You can then search `build.log` for `ERROR:` or `error:` to find the root cause of a failure.
+
+## Individual component targets
+
+### Packages
+
+You can build, install, or clean a single package without rebuilding everything:
+
+```bash
+# Compile a package
+make package/<name>/compile
+
+# Install (stage) a package
+make package/<name>/install
+
+# Clean a package's build directory
+make package/<name>/clean
+```
+
+Replace `<name>` with the package's directory name under `package/` or `package/feeds/`. For example:
+
+```bash
+make package/curl/compile
+make package/curl/install
+make package/curl/clean
+```
+
+### Kernel
+
+```bash
+make target/linux/compile
+```
+
+### Toolchain
+
+```bash
+make toolchain/install
+```
+
+## Build output
+
+Completed firmware images are written to:
+
+```text
+bin/targets/<target>/<subtarget>/
+```
+
+For example, a build for the `ath79` target, `generic` subtarget produces files such as:
+
+```text
+bin/targets/ath79/generic/
+├── openwrt-ath79-generic-<profile>-squashfs-factory.bin
+├── openwrt-ath79-generic-<profile>-squashfs-sysupgrade.bin
+├── profiles.json
+└── packages/
+```
+
+Package repositories (`.ipk` or `.apk` files) are placed under `bin/packages/`.
+
+## Cleaning
+
+| Command | What it removes |
+|---------|------------------|
+| `make clean` | Build output: `build_dir/`, `staging_dir/` (except host tools), `bin/` |
+| `make dirclean` | Everything `clean` removes plus the host tools and toolchain (`staging_dir/host/`, `staging_dir/toolchain-*/`) and the temporary directory |
+| `make distclean` | Not a defined target — use `dirclean` for the deepest clean |
+
+```bash
+# Remove build output but keep the toolchain (faster next build)
+make clean
+
+# Full clean including host tools and toolchain
+make dirclean
+```
+
+<Warning>
+  `make dirclean` removes the compiled toolchain. The next build will recompile tools and the toolchain from scratch, which can take 30–60 minutes.
+</Warning>
+
+## First-build considerations
+
+<Info>
+  The first build downloads a large number of source archives. Expect it to take **1–3 hours** on modern hardware, depending on internet speed, CPU speed, and the number of selected packages. Subsequent builds reuse cached build artifacts and are much faster.
+</Info>
+
+### Recommended first-build sequence
+
+```bash
+# 1. Update and install feeds
+./scripts/feeds update -a
+./scripts/feeds install -a
+
+# 2. Configure target and packages
+make menuconfig
+
+# 3. Build (parallel)
+make -j$(nproc) V=sc 2>&1 | tee build.log
+```
+
+`V=sc` shows compiler output (`c`) and skips duplicate status messages (`s`), giving a more readable log than `V=s` alone.

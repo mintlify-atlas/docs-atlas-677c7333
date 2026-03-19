@@ -1,0 +1,267 @@
+---
+title: "Submitting Patches"
+description: "How to contribute patches and packages to OpenWrt: git workflow, patch format requirements, submission methods, and the review process."
+---
+
+OpenWrt accepts contributions through two channels: patches sent to the development mailing list, and pull requests on the GitHub mirror. Both paths have the same quality requirements.
+
+## Before you start
+
+<CardGroup cols={2}>
+  <Card title="Dev Mailing List" icon="envelope">
+    patches@openwrt.org — the primary submission channel for patches to the main tree.
+  </Card>
+  <Card title="GitHub Mirror" icon="github">
+    github.com/openwrt/openwrt — pull requests are accepted and triaged here.
+  </Card>
+  <Card title="IRC / Matrix" icon="message-circle">
+    #openwrt-devel on OFTC (irc.oftc.net) and the bridged Matrix room.
+  </Card>
+  <Card title="Bug Tracker" icon="bug">
+    bugs.openwrt.org — file bugs and track issues.
+  </Card>
+</CardGroup>
+
+## Git workflow
+
+<Steps>
+  <Step title="Fork and clone">
+    Fork the repository on GitHub, then clone your fork:
+
+    ```bash
+    git clone https://github.com/<your-user>/openwrt.git
+    cd openwrt
+    git remote add upstream https://github.com/openwrt/openwrt.git
+    ```
+  </Step>
+
+  <Step title="Create a topic branch">
+    Always work on a dedicated branch, not on `main`:
+
+    ```bash
+    git fetch upstream
+    git checkout -b add-mypackage upstream/main
+    ```
+  </Step>
+
+  <Step title="Make your changes">
+    Make one logical change per commit. Keep commits focused — reviewers evaluate each commit independently.
+
+    ```bash
+    # Edit files, then stage
+    git add package/utils/mypackage/Makefile
+    git commit
+    ```
+  </Step>
+
+  <Step title="Write a good commit message">
+    Follow the subject line format used throughout the tree:
+
+    ```text
+    <component>: <short description>
+    ```
+
+    For a new package:
+
+    ```text
+    mypackage: add version 1.2.3
+    ```
+
+    For an update:
+
+    ```text
+    mypackage: update to version 1.3.0
+    ```
+
+    For a fix:
+
+    ```text
+    mypackage: fix build with musl libc
+    ```
+
+    The full message format:
+
+    ```text
+    component: short description (imperative mood, ≤72 chars)
+
+    Optional longer explanation of why the change is needed.
+    Wrap body at 72 characters.
+
+    Signed-off-by: Your Name <your@email.com>
+    ```
+
+    The `Signed-off-by` line is **required**. It certifies that you have the right to submit the contribution under the project's license (the [Developer Certificate of Origin](https://developercertificate.org/)). Add it automatically:
+
+    ```bash
+    git commit --signoff
+    ```
+  </Step>
+</Steps>
+
+## Patch format requirements
+
+OpenWrt uses `checkpatch.pl` (adapted from the Linux kernel) to check patches:
+
+```bash
+./scripts/checkpatch.pl --no-tree 0001-mypackage-add.patch
+```
+
+Key requirements checked by `checkpatch.pl`:
+
+| Requirement | Detail |
+|---|---|
+| Signed-off-by | Every patch must have at least one `Signed-off-by` line. |
+| Subject line | Must follow `component: description` format. No trailing period. |
+| Line length | Lines in commit message body should not exceed 72 characters. |
+| SPDX identifiers | New files must include an SPDX license header. |
+| No trailing whitespace | Patches must not introduce trailing whitespace. |
+| Blank line after subject | A blank line must separate the subject from the body. |
+
+### SPDX license headers
+
+All new Makefiles must include an SPDX identifier. For GPL-2.0-only (the most common OpenWrt license):
+
+```makefile
+# SPDX-License-Identifier: GPL-2.0-only
+```
+
+For packages with a different upstream license, use the correct SPDX expression and set `PKG_LICENSE` accordingly:
+
+```makefile
+PKG_LICENSE:=MIT
+PKG_LICENSE_FILES:=LICENSE
+```
+
+## Submitting via the mailing list
+
+The mailing list is the authoritative submission channel for patches to the core tree.
+
+<Steps>
+  <Step title="Generate patches with git format-patch">
+    ```bash
+    # Single patch
+    git format-patch -1 HEAD
+
+    # Patch series (last 3 commits)
+    git format-patch -3 HEAD
+
+    # Add a cover letter for a series
+    git format-patch --cover-letter -3 HEAD
+    ```
+
+    This produces numbered `.patch` files: `0001-component-description.patch`.
+  </Step>
+
+  <Step title="Check the patches">
+    ```bash
+    ./scripts/checkpatch.pl 0001-*.patch
+    ```
+
+    Fix any reported errors or warnings before sending.
+  </Step>
+
+  <Step title="Send with git send-email">
+    ```bash
+    git send-email \
+      --to patches@openwrt.org \
+      0001-mypackage-add.patch
+    ```
+
+    For a series with a cover letter:
+
+    ```bash
+    git send-email \
+      --to patches@openwrt.org \
+      --compose \
+      000*.patch
+    ```
+
+    Configure `git send-email` in `~/.gitconfig`:
+
+    ```ini
+    [sendemail]
+      smtpserver = smtp.example.com
+      smtpuser = you@example.com
+      smtpencryption = tls
+      smtpserverport = 587
+    ```
+  </Step>
+</Steps>
+
+## Submitting via GitHub pull request
+
+For contributors who prefer a web-based workflow, pull requests on the GitHub mirror are reviewed and merged by maintainers.
+
+```bash
+# Push your branch to your fork
+git push origin add-mypackage
+```
+
+Then open a pull request from your branch against `openwrt/openwrt:main` on GitHub. Apply the same commit message standards — the PR title and description do not replace a proper commit message.
+
+<Note>
+  GitHub PRs are triaged and merged by maintainers. For time-sensitive security fixes or large patch series, the mailing list is preferred as it reaches the widest audience of reviewers.
+</Note>
+
+## Patch checklist
+
+Before submitting, verify:
+
+<AccordionGroup>
+  <Accordion title="Coding style">
+    - Makefile indentation uses tabs, not spaces.
+    - No trailing whitespace on any line.
+    - Variable assignments use `:=` for immediate expansion and `=` for deferred expansion — follow the pattern of surrounding code.
+    - `INSTALL_BIN`, `INSTALL_DATA`, `INSTALL_DIR`, `INSTALL_CONF` macros used instead of raw `install` or `cp` commands.
+  </Accordion>
+
+  <Accordion title="Package metadata">
+    - `PKG_NAME`, `PKG_VERSION`, `PKG_RELEASE` are set.
+    - `PKG_HASH` or `PKG_MIRROR_HASH` is set and correct.
+    - `PKG_LICENSE` and `PKG_LICENSE_FILES` are set.
+    - `PKG_MAINTAINER` is set to your name and email.
+    - `TITLE` is a concise single-line description.
+    - `URL` points to the upstream project homepage.
+    - `DEPENDS` lists all required runtime libraries.
+  </Accordion>
+
+  <Accordion title="Build correctness">
+    - The package builds cleanly for at least one target: `make package/<name>/compile V=s`.
+    - The package builds with `make -j$(nproc)` (parallel build).
+    - No host tools or paths are hardcoded — use `$(STAGING_DIR)`, `$(TARGET_CROSS)`, etc.
+    - Files are installed using the correct macros (`INSTALL_BIN` for executables, `INSTALL_DATA` for data files).
+  </Accordion>
+
+  <Accordion title="Licensing">
+    - The Makefile has an SPDX header: `# SPDX-License-Identifier: GPL-2.0-only`.
+    - `PKG_LICENSE` uses a valid SPDX expression.
+    - `PKG_LICENSE_FILES` names the actual license file(s) within the upstream source.
+    - The package license is compatible with distribution in OpenWrt images.
+  </Accordion>
+</AccordionGroup>
+
+## The review and merge process
+
+Once a patch is submitted:
+
+1. **Review** — maintainers and community members review the patch on the mailing list or GitHub. Address feedback by sending a revised patch with a version suffix: `[PATCH v2]`.
+2. **Staging tree** — accepted patches are merged into a maintainer's staging tree first.
+3. **openwrt.git** — after sufficient testing, patches are merged from the staging tree into the main `openwrt.git` repository.
+4. **Notification** — you receive an email when the patch is applied.
+
+For patch revisions, include a changelog below the `---` separator in the patch:
+
+```text
+component: update to version 2.0.0
+
+Bump to latest upstream release.
+
+Signed-off-by: Your Name <you@example.com>
+---
+Changes in v2:
+- Fix PKG_HASH
+- Add missing DEPENDS on libpthread
+
+ package/utils/mypackage/Makefile | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+```

@@ -1,122 +1,119 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "OpenWrt",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#267ba2",
+    "light": "#afd4e4",
+    "dark": "#516e82"
   },
   "favicon": "/favicon.svg",
-  "navigation": {
-    "tabs": [
-      {
-        "tab": "Guides",
-        "groups": [
-          {
-            "group": "Getting started",
-            "pages": [
-              "index",
-              "quickstart",
-              "development"
-            ]
-          },
-          {
-            "group": "Customization",
-            "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "API reference",
-        "groups": [
-          {
-            "group": "API documentation",
-            "pages": [
-              "api-reference/introduction"
-            ]
-          },
-          {
-            "group": "Endpoint examples",
-            "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
-            ]
-          }
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
   "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
+    "light": "/favicon.svg",
+    "dark": "/favicon.svg"
   },
   "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
     "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
+      "type": "github",
+      "href": "https://github.com/openwrt/openwrt"
     }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "github": "https://github.com/openwrt/openwrt"
     }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "supported-devices"
+            ]
+          },
+          {
+            "group": "Build System",
+            "pages": [
+              "build-system/overview",
+              "build-system/requirements",
+              "build-system/configuration",
+              "build-system/building-firmware",
+              "build-system/feeds"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/architecture",
+              "concepts/package-manager",
+              "concepts/uci-system",
+              "concepts/init-system",
+              "concepts/filesystem"
+            ]
+          },
+          {
+            "group": "Networking",
+            "pages": [
+              "networking/overview",
+              "networking/interfaces",
+              "networking/wireless",
+              "networking/ipv6",
+              "networking/firewall"
+            ]
+          },
+          {
+            "group": "Package Development",
+            "pages": [
+              "package-development/creating-packages",
+              "package-development/package-makefile",
+              "package-development/feeds",
+              "package-development/submitting-patches"
+            ]
+          },
+          {
+            "group": "Target & Platform",
+            "pages": [
+              "targets/overview",
+              "targets/adding-targets",
+              "targets/kernel-configuration",
+              "targets/image-generation"
+            ]
+          },
+          {
+            "group": "Toolchain",
+            "pages": [
+              "toolchain/overview",
+              "toolchain/gcc",
+              "toolchain/musl-libc",
+              "toolchain/cross-compilation"
+            ]
+          },
+          {
+            "group": "System Packages",
+            "pages": [
+              "system/ubus",
+              "system/uci",
+              "system/procd",
+              "system/opkg"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/makefile-variables",
+              "reference/image-variables",
+              "reference/package-flags",
+              "reference/scripts",
+              "reference/faq"
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

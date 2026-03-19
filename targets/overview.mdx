@@ -1,0 +1,131 @@
+---
+title: "Targets Overview"
+description: "Understanding OpenWrt targets: CPU architectures, SoC families, and board-specific support."
+---
+
+A **target** in OpenWrt represents a combination of CPU architecture, SoC (System-on-Chip) family, and the board-specific code needed to build firmware for a particular class of hardware. Selecting the right target is the first step in any OpenWrt build.
+
+## What Is a Target?
+
+Every target lives under `target/linux/<target>/` and contains:
+
+- A `Makefile` declaring the architecture, features, subtargets, and default packages
+- Kernel configuration fragments (`config-<version>`)
+- Device Tree Source files (`dts/`) for individual boards
+- Target-specific patches (`patches-<version>/`)
+- Image generation rules (`image/`)
+
+When you run `make menuconfig` and select a **Target System**, you are choosing one of these directories.
+
+## Target vs. Subtarget
+
+Many targets are further divided into **subtargets** — sub-families that share the same CPU architecture but differ in SoC revision, memory layout, or peripheral set.
+
+| Target | Subtargets |
+|--------|------------|
+| `ath79` | `generic`, `mikrotik`, `nand`, `tiny` |
+| `x86` | `generic`, `legacy`, `geode`, `64` |
+| `ramips` | `mt7620`, `mt7621`, `mt76x8`, `rt288x`, `rt305x`, `rt3883` |
+| `mediatek` | `filogic`, `mt7622`, `mt7623`, `mt7629` |
+
+A subtarget can restrict the set of supported devices, enable different kernel options, or produce image formats specific to that sub-family.
+
+## Major Platform Families
+
+<CardGroup cols={2}>
+  <Card title="ath79 — Atheros/QCA MIPS" icon="microchip">
+    Covers the AR7xxx/AR9xxx/QCA95xx SoC family. Widely used in home routers (TP-Link, D-Link, Ubiquiti). MIPS 24kc architecture.
+  </Card>
+  <Card title="ramips — MediaTek/Ralink MIPS" icon="microchip">
+    Covers Ralink RT2880/RT3xxx and MediaTek MT7620/MT7621/MT76x8 SoCs. Very common in low-cost routers.
+  </Card>
+  <Card title="mediatek — MediaTek ARM" icon="cpu">
+    Covers MediaTek Filogic (MT7981/MT7986/MT7988), MT7622, MT7623, MT7629. Modern ARM-based Wi-Fi 6/6E routers.
+  </Card>
+  <Card title="qualcommax — Qualcomm IPQ" icon="cpu">
+    Covers IPQ5018, IPQ6018, IPQ8074 (and related). ARM-based Qualcomm Wi-Fi 6 platforms used in high-end routers.
+  </Card>
+  <Card title="ipq40xx — Qualcomm IPQ40xx" icon="cpu">
+    ARM Cortex-A7 quad-core SoCs (IPQ4018/4019/4028/4029). Used in mid-range 802.11ac routers.
+  </Card>
+  <Card title="ipq806x — Qualcomm IPQ806x" icon="cpu">
+    ARM Cortex-A15 dual-core (IPQ8062/8064/8065). Used in older Qualcomm 802.11ac platforms.
+  </Card>
+  <Card title="x86 — x86 / x86-64" icon="server">
+    PC-compatible hardware, virtual machines, and x86 embedded boards. Subtargets: `generic`, `64`, `legacy`, `geode`.
+  </Card>
+  <Card title="bcm27xx — Raspberry Pi" icon="circle">
+    Broadcom BCM2709/BCM2710/BCM2711/BCM2712 (Raspberry Pi 2/3/4/5). ARM architecture.
+  </Card>
+  <Card title="rockchip — Rockchip ARM" icon="cpu">
+    Covers RK3328, RK3399, RK3568, RK3588 SoCs used in ARM single-board computers and routers.
+  </Card>
+  <Card title="sunxi — Allwinner ARM" icon="sun">
+    Covers Allwinner H2+/H3/H5/H6/A64 SoCs (Orange Pi, NanoPi, etc.). ARM architecture.
+  </Card>
+  <Card title="armsr — Generic ARM/AArch64" icon="cpu">
+    Generic ARM and AArch64 support using UEFI/ACPI or Device Tree. Suitable for virtual machines and standards-compliant ARM hardware.
+  </Card>
+  <Card title="bcm47xx / bcm53xx — Broadcom MIPS/ARM" icon="microchip">
+    MIPS-based BCM47xx and ARM-based BCM53xx SoCs. Used in older Linksys, Netgear, and ASUS routers.
+  </Card>
+  <Card title="bcm4908 — Broadcom BCM4908" icon="microchip">
+    ARM Cortex-A53 quad-core. Broadcom's cable gateway SoC family.
+  </Card>
+  <Card title="lantiq — Lantiq/Intel MIPS" icon="microchip">
+    Covers Lantiq Xway DSL SoCs (VR9, AR10, GRX). Used in DSL modem-routers.
+  </Card>
+  <Card title="mvebu — Marvell EBU" icon="cpu">
+    Covers Marvell Armada 370/375/38x/XP. ARM-based network SoCs used in NAS and routers.
+  </Card>
+  <Card title="at91 — Microchip/Atmel AT91" icon="microchip">
+    Covers Microchip/Atmel SAM9/SAMA5/SAMA7 ARM SoCs. Industrial and embedded applications.
+  </Card>
+</CardGroup>
+
+## Full Target List
+
+The following targets are present in `target/linux/` as of the current tree:
+
+```text
+airoha    apm821xx  armsr     at91      ath79     bcm27xx   bcm47xx
+bcm4908   bcm53xx   bmips     d1        econet    gemini    generic
+imx       ipq40xx   ipq806x   ixp4xx    kirkwood  lantiq    layerscape
+loongarch64 malta   mediatek  microchipsw mpc85xx mvebu     mxs
+octeon    omap      pistachio qoriq     qualcommbe qualcommax ramips
+realtek   rockchip  sifiveu   siflower  starfive  stm32     sunxi
+tegra     uml       x86       zynq
+```
+
+<Note>
+The `generic` target contains shared kernel patches and configuration fragments used by all other targets. It is not a buildable target by itself.
+</Note>
+
+## Target Makefile Structure
+
+Every target Makefile follows a common pattern. Here is the `ath79` target as an example:
+
+```makefile
+# target/linux/ath79/Makefile
+include $(TOPDIR)/rules.mk
+
+ARCH:=mips
+BOARD:=ath79
+BOARDNAME:=Atheros ATH79
+CPU_TYPE:=24kc
+SUBTARGETS:=generic mikrotik nand tiny
+
+FEATURES:=ramdisk squashfs usbgadget
+
+KERNEL_PATCHVER:=6.12
+
+include $(INCLUDE_DIR)/target.mk
+
+DEFAULT_PACKAGES += \
+    kmod-gpio-button-hotplug swconfig \
+    kmod-ath9k uboot-envtools
+
+$(eval $(call BuildTarget))
+```
+
+Key variables are described in detail in [Adding a Target](/targets/adding-targets).

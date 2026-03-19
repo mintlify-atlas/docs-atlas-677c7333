@@ -1,97 +1,119 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "OpenWrt Documentation"
+description: "OpenWrt is a Linux-based embedded operating system and firmware build framework for routers and embedded devices."
 ---
 
-## Setting up
+# OpenWrt
 
-Get your documentation site up and running in minutes.
+OpenWrt is a Linux-based embedded operating system targeting routers, access points, and embedded devices. Instead of a static vendor firmware, OpenWrt provides a **fully writable filesystem with package management** — giving you complete control over your device's software.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Build your first custom firmware in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Supported Devices" icon="microchip" href="/supported-devices">
+    Find your hardware in the OpenWrt device database
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Build System" icon="hammer" href="/build-system/overview">
+    Learn the OpenWrt build system architecture
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Package Development" icon="package" href="/package-development/creating-packages">
+    Create and publish packages for OpenWrt
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What is OpenWrt?
 
-Everything you need to create world-class documentation.
+OpenWrt replaces your router's stock firmware with a full Linux distribution. Every component — from the kernel and libc to network daemons and web interface — is built from source using a reproducible cross-compilation toolchain. The result is a firmware image tailored exactly to your hardware and use case.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={3}>
+  <Card title="40+ Architectures" icon="cpu">
+    ARM, MIPS, x86, RISC-V, PowerPC, and more
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="opkg Package Manager" icon="box">
+    Install and remove packages at runtime
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="UCI Configuration" icon="sliders">
+    Unified interface for all system settings
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Feed System" icon="rss">
+    Modular package collections for any use case
   </Card>
-</Columns>
+  <Card title="Image Builder" icon="image">
+    Create custom images without a full rebuild
+  </Card>
+  <Card title="LuCI Web UI" icon="globe">
+    Browser-based device management interface
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Who uses OpenWrt?
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Tabs>
+  <Tab title="Home Users">
+    Replace vendor firmware on your home router to unlock advanced networking features: VLANs, WireGuard VPN, ad-blocking via DNS, QoS traffic shaping, and more — all through the LuCI web interface or SSH.
+  </Tab>
+  <Tab title="Developers">
+    Use OpenWrt as a framework to build and deploy custom applications on embedded Linux hardware. The build system handles cross-compilation, package management, and image generation automatically.
+  </Tab>
+  <Tab title="Network Engineers">
+    Deploy OpenWrt on commercial-grade hardware for mesh networking (batman-adv, babel), BGP routing, MPLS, and deep packet inspection. Hundreds of networking packages are available via feeds.
+  </Tab>
+  <Tab title="Researchers">
+    Study and modify every layer of the network stack. OpenWrt's open build system makes it straightforward to patch the kernel, replace libraries, or add custom kernel modules.
+  </Tab>
+</Tabs>
+
+## Get started
+
+<Steps>
+  <Step title="Check your device">
+    Verify your router or embedded device is supported at [firmware-selector.openwrt.org](https://firmware-selector.openwrt.org/) or the [OpenWrt Hardware Database](https://openwrt.org/supported_devices).
+  </Step>
+  <Step title="Set up the build environment">
+    Install the required build dependencies on a GNU/Linux or macOS host. See [Build System Requirements](/build-system/requirements) for the full list.
+  </Step>
+  <Step title="Clone and configure">
+    Clone the repository, run `./scripts/feeds update -a && ./scripts/feeds install -a`, then use `make menuconfig` to select your target, architecture, and packages.
+  </Step>
+  <Step title="Build">
+    Run `make` to build the cross-compilation toolchain, the Linux kernel, and all selected packages. The final firmware image lands in `bin/targets/`.
+  </Step>
+  <Step title="Flash your device">
+    Follow the device-specific install instructions to flash the generated image. After rebooting, your device runs OpenWrt.
+  </Step>
+</Steps>
+
+## Core subsystems
+
+<CardGroup cols={2}>
+  <Card title="UCI — Unified Configuration Interface" icon="settings" href="/concepts/uci-system">
+    A single abstraction layer for all OpenWrt configuration. UCI files in `/etc/config/` are read and written by the `uci` CLI, LuCI, and any daemon that integrates with the UCI API.
+  </Card>
+  <Card title="ubus — IPC Message Bus" icon="arrow-right-arrow-left" href="/system/ubus">
+    A lightweight D-Bus-style message bus for inter-process communication. System daemons expose their APIs over ubus; clients call methods and subscribe to events using the `ubus` CLI.
+  </Card>
+  <Card title="procd — Process Manager" icon="terminal" href="/system/procd">
+    OpenWrt's init system and process supervisor. Reads `/etc/init.d/` service scripts, manages respawning, and integrates with ubus for runtime service control.
+  </Card>
+  <Card title="opkg — Package Manager" icon="archive" href="/system/opkg">
+    The on-device package manager for installing, upgrading, and removing packages from online repositories at runtime — without rebuilding firmware.
+  </Card>
+</CardGroup>
+
+## Community and support
+
+<CardGroup cols={2}>
+  <Card title="Forum" icon="comments" href="https://forum.openwrt.org">
+    Get help with device configuration, package development, and hardware advice
+  </Card>
+  <Card title="Bug Tracker" icon="bug" href="https://bugs.openwrt.org">
+    Report bugs and track issues in the OpenWrt project
+  </Card>
+  <Card title="Developer Mailing List" icon="envelope" href="https://lists.openwrt.org/mailman/listinfo/openwrt-devel">
+    Submit patches and follow development discussions
+  </Card>
+  <Card title="GitHub Mirror" icon="github" href="https://github.com/openwrt/openwrt">
+    Browse source code and submit pull requests
+  </Card>
+</CardGroup>

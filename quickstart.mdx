@@ -1,80 +1,192 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Build your first custom OpenWrt firmware from source in a few steps."
 ---
 
-## Get started in three steps
+This guide takes you from a clean Linux or macOS machine to a working OpenWrt firmware image ready to flash on your device.
 
-Get your documentation site running locally and make your first customization.
+<Warning>
+  OpenWrt requires a **case-sensitive filesystem**. macOS users must build inside a case-sensitive disk image or volume. **Cygwin and WSL1 are not supported** — use WSL2 with a native Linux filesystem, or a Linux VM.
+</Warning>
 
-### Step 1: Set up your local environment
+## Prerequisites
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+Before you begin, ensure your system meets the requirements. Install the build dependencies for your distribution:
 
-### Step 2: Deploy your changes
+<CodeGroup>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+```bash Ubuntu / Debian
+sudo apt update
+sudo apt install -y \
+  binutils bzip2 diff flex gawk gcc \
+  getopt grep install-info libc-dev \
+  libz-dev make perl python3 rsync \
+  subversion unzip which
+```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+```bash Fedora / CentOS / RHEL
+sudo dnf install -y \
+  binutils bzip2 diffutils flex gawk gcc \
+  getopt grep glibc-devel zlib-devel \
+  make perl python3 rsync subversion \
+  unzip which
+```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+```bash Arch Linux
+sudo pacman -S --needed \
+  binutils bzip2 diffutils flex gawk gcc \
+  getopt grep make perl python rsync \
+  subversion unzip which zlib
+```
 
-### Step 3: Go live
+```bash macOS (Homebrew)
+brew install coreutils diffutils findutils \
+  gawk gnu-getopt grep make \
+  perl python3 rsync subversion
+```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+</CodeGroup>
+
+<Note>
+  You need at least **15 GB of free disk space** and **4 GB of RAM**. The first build downloads source archives and compiles a complete cross-compilation toolchain, which takes 30–90 minutes on modern hardware.
+</Note>
+
+## Build your firmware
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone OpenWrt from GitHub and enter the directory:
+
+    ```bash
+    git clone https://github.com/openwrt/openwrt.git
+    cd openwrt
+    ```
+
+    To build a specific stable release instead of the development branch:
+
+    ```bash
+    git tag -l 'v*'          # list available release tags
+    git checkout v23.05.3    # check out a release tag
+    ```
+  </Step>
+
+  <Step title="Update and install feeds">
+    Feeds are external package repositories. Update their package lists and create symlinks for all packages:
+
+    ```bash
+    ./scripts/feeds update -a
+    ./scripts/feeds install -a
+    ```
+
+    This populates `package/feeds/` with symlinks to all feed packages, making them available in `menuconfig`.
+  </Step>
+
+  <Step title="Configure your build">
+    Launch the interactive configuration menu:
+
+    ```bash
+    make menuconfig
+    ```
+
+    At minimum, select:
+
+    - **Target System** — the CPU architecture (e.g., `Atheros ATH79`, `MediaTek Ralink MIPS`, `x86`)
+    - **Subtarget** — the specific SoC or board family
+    - **Target Profile** — your specific router model
+
+    Use **Space** to toggle options:
+    - `[*]` — built into the firmware image
+    - `[M]` — compiled as a separate `.ipk` installable package
+    - `[ ]` — excluded
+
+    Save with `S`, then exit with `Q`.
+
+    <Tip>
+      Use the `/` key in menuconfig to search for a specific package or config option by name.
+    </Tip>
+  </Step>
+
+  <Step title="Build">
+    Start the build with parallel jobs:
+
+    ```bash
+    make -j$(nproc)
+    ```
+
+    For verbose output useful when troubleshooting:
+
+    ```bash
+    make -j$(nproc) V=s 2>&1 | tee build.log
+    ```
+
+    The build compiles in this order:
+    1. Host tools (e.g., `mkimage`, `mksquashfs`)
+    2. Cross-compilation toolchain (GCC + musl libc)
+    3. Linux kernel for your target
+    4. All selected packages
+    5. Firmware image assembly
+  </Step>
+
+  <Step title="Find your firmware image">
+    After a successful build, images are in:
+
+    ```
+    bin/targets/<target>/<subtarget>/
+    ```
+
+    For example, for an Atheros ATH79 generic target:
+
+    ```
+    bin/targets/ath79/generic/
+    ├── openwrt-ath79-generic-<device>-squashfs-factory.bin   # flash from vendor firmware
+    ├── openwrt-ath79-generic-<device>-squashfs-sysupgrade.bin # upgrade from OpenWrt
+    └── packages/                                              # compiled package repo
+    ```
+
+    - Use the **factory** image to flash from the vendor firmware for the first time.
+    - Use the **sysupgrade** image to upgrade an existing OpenWrt installation.
+  </Step>
+</Steps>
+
+## Rebuild a single package
+
+After the initial build, you can recompile just one package without rebuilding everything:
+
+```bash
+make package/<name>/compile V=s
+```
+
+For example, to recompile `curl`:
+
+```bash
+make package/curl/compile V=s
+```
+
+## Clean the build
+
+| Command | What it removes |
+|---------|----------------|
+| `make clean` | Build output (`build_dir/`, `bin/`) |
+| `make dirclean` | Everything `clean` removes, plus the cross-toolchain and host tools |
+| `make distclean` | Everything, including `.config` and downloaded sources |
+
+<Warning>
+  `make distclean` removes your `.config` file. Save it first with `cp .config my-config.backup`.
+</Warning>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Build System" icon="hammer" href="/build-system/overview">
+    Understand the full build pipeline and available make targets
+  </Card>
+  <Card title="Supported Devices" icon="microchip" href="/supported-devices">
+    Find your device and check supported features
+  </Card>
+  <Card title="Package Development" icon="package" href="/package-development/creating-packages">
+    Create and port packages to OpenWrt
+  </Card>
+  <Card title="Core Concepts" icon="book" href="/concepts/architecture">
+    Learn the OpenWrt architecture and subsystems
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

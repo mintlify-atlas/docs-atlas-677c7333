@@ -1,0 +1,106 @@
+---
+title: "Supported Devices"
+description: "Browse supported hardware platforms, architectures, and device families. Find pre-built firmware images with the Firmware Selector."
+---
+
+OpenWrt supports a wide range of embedded devices and CPU architectures. Support for a device is determined by whether a target and profile exist in the build system's `target/linux/` directory.
+
+To find out whether your specific device is supported and to download a pre-built image:
+
+<Columns cols={2}>
+  <Card title="Firmware Selector" icon="download" href="https://firmware-selector.openwrt.org/">
+    Search by device name or model to find and download the correct pre-built firmware image.
+  </Card>
+  <Card title="Hardware Database" icon="database" href="https://openwrt.org/supported_devices">
+    Detailed device pages with installation instructions, supported features, and known limitations.
+  </Card>
+</Columns>
+
+## Supported platforms
+
+The following major platform families are supported. Each corresponds to a directory under `target/linux/` in the source tree.
+
+<Columns cols={2}>
+  <Card title="ath79 — Atheros AR7xxx/AR9xxx" icon="wifi">
+    Atheros/Qualcomm MIPS-based SoCs widely used in consumer Wi-Fi routers. Covers the AR7xxx and AR9xxx series. Successor to the older `ar71xx` target.
+  </Card>
+  <Card title="ramips — MediaTek/Ralink MIPS" icon="wifi">
+    MediaTek and Ralink MIPS SoCs, commonly found in budget and mid-range routers. Includes MT7620, MT7621, MT7628, and related chips.
+  </Card>
+  <Card title="mediatek — MediaTek ARM" icon="cpu">
+    Modern MediaTek ARM-based SoCs (e.g., MT7622, MT7981, MT7986/Filogic 830). Used in higher-end Wi-Fi 6 and Wi-Fi 6E routers.
+  </Card>
+  <Card title="qualcommbe — Qualcomm Wi-Fi 7" icon="cpu">
+    Qualcomm Networking Pro series SoCs targeting Wi-Fi 7 platforms.
+  </Card>
+  <Card title="qualcommax — Qualcomm IPQ8xxx/IPQ9xxx" icon="cpu">
+    Qualcomm IPQ8074, IPQ6018, IPQ9574, and related ARM-based SoCs used in high-performance and enterprise-grade access points.
+  </Card>
+  <Card title="ipq40xx — Qualcomm IPQ40xx" icon="cpu">
+    Qualcomm IPQ4018/IPQ4019/IPQ4028/IPQ4029 SoCs. Common in dual-band 802.11ac routers.
+  </Card>
+  <Card title="ipq806x — Qualcomm IPQ806x" icon="cpu">
+    Qualcomm IPQ8064/IPQ8065 SoCs used in older high-performance routers.
+  </Card>
+  <Card title="x86 — Generic x86/x86_64" icon="server">
+    Standard PC hardware, virtual machines, and x86-based network appliances. Useful for building software routers and firewall appliances.
+  </Card>
+  <Card title="bcm27xx — Raspberry Pi" icon="circle-dot">
+    Broadcom BCM2708/BCM2709/BCM2710/BCM2711 SoCs used in Raspberry Pi single-board computers (Pi 1 through Pi 4).
+  </Card>
+  <Card title="bcm47xx — Broadcom MIPS" icon="wifi">
+    Broadcom MIPS-based SoCs used in older Linksys, Netgear, and Asus routers (e.g., BCM4710, BCM5354).
+  </Card>
+  <Card title="rockchip — Rockchip ARM" icon="cpu">
+    Rockchip RK33xx SoCs used in single-board computers and ARM-based network devices.
+  </Card>
+  <Card title="mvebu — Marvell Armada" icon="cpu">
+    Marvell Armada 370/375/385/388/390/XP SoCs, used in NAS devices and higher-end routers.
+  </Card>
+  <Card title="sunxi — Allwinner" icon="sun">
+    Allwinner ARM SoCs used in single-board computers and development boards.
+  </Card>
+  <Card title="lantiq — Intel/Lantiq MIPS" icon="wifi">
+    Lantiq (now Intel) MIPS SoCs used in DSL gateway routers and CPE devices.
+  </Card>
+  <Card title="layerscape — NXP Layerscape" icon="cpu">
+    NXP Layerscape ARM64 SoCs for networking and industrial applications.
+  </Card>
+  <Card title="armsr — Generic ARM" icon="cpu">
+    Generic ARM/ARM64 platform target for systems following the Server Base System Architecture (SBSA), including virtual machines and development boards.
+  </Card>
+</Columns>
+
+<Note>
+  Additional targets exist in the source tree for more specialized hardware, including `bcm4908`, `bcm53xx`, `airoha`, `apm821xx`, `at91`, `bmips`, `gemini`, `imx`, `kirkwood`, `loongarch64`, `malta`, `microchipsw`, `mpc85xx`, `mxs`, `octeon`, `omap`, `qoriq`, `realtek`, `sifiveu`, `siflower`, `starfive`, `stm32`, `tegra`, `uml`, `zynq`, and others. See the `target/linux/` directory in the source tree for the full list.
+</Note>
+
+## Factory vs. sysupgrade images
+
+OpenWrt build output includes two types of firmware images for most devices:
+
+<AccordionGroup>
+  <Accordion title="Factory image (*-factory.bin)">
+    Used to replace the original vendor firmware with OpenWrt for the first time. The image format matches what the vendor's web interface or recovery mode expects (including any proprietary headers or checksums required by the OEM bootloader).
+
+    **Use this image when:** you are installing OpenWrt on a device that is currently running the manufacturer's stock firmware.
+  </Accordion>
+
+  <Accordion title="Sysupgrade image (*-sysupgrade.bin)">
+    Used to upgrade from one version of OpenWrt to another, or to flash a custom-built image onto a device already running OpenWrt. The `sysupgrade` utility handles preserving configuration files listed in `/etc/sysupgrade.conf`.
+
+    **Use this image when:** the device is already running OpenWrt and you want to update or replace the firmware.
+
+    To flash via the command line:
+
+    ```bash
+    sysupgrade -v /tmp/openwrt-<target>-<subtarget>-<device>-sysupgrade.bin
+    ```
+
+    To flash via the LuCI web interface, navigate to **System > Backup / Flash Firmware > Flash new firmware image**.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Always verify that you are using the correct image for your exact device model and hardware revision. Flashing an incorrect image can render a device unbootable. Check the [Hardware Database](https://openwrt.org/supported_devices) for device-specific instructions before proceeding.
+</Warning>

@@ -1,0 +1,334 @@
+---
+title: "Package Makefile Reference"
+description: "Comprehensive reference for all variables, macros, and build targets available in OpenWrt package Makefiles, derived from package.mk and related include files."
+---
+
+Every OpenWrt package Makefile begins with `include $(TOPDIR)/rules.mk` and ends with one or more `$(eval $(call BuildPackage,<name>))` calls. Everything in between uses the variables and macros described here.
+
+<Note>
+  Variable values shown are defaults as defined in `include/package.mk`, `include/package-defaults.mk`, and related files. Individual packages override these as needed.
+</Note>
+
+<AccordionGroup>
+  <Accordion title="Source variables">
+    These variables tell the build system where to find and how to identify the upstream source.
+
+    | Variable | Description |
+    |---|---|
+    | `PKG_NAME` | Package name. Used as the `$(PKG_BUILD_DIR)` base and in `BuildPackage` calls. |
+    | `PKG_VERSION` | Upstream version string (e.g., `2.12.1`). Becomes part of the package version. |
+    | `PKG_RELEASE` | OpenWrt packaging revision. Appended as `-r<N>` to the version. Increment when the Makefile changes without a version bump. |
+    | `PKG_SOURCE` | Filename of the source tarball to download. |
+    | `PKG_SOURCE_URL` | Space-separated list of URLs to download `PKG_SOURCE` from. |
+    | `PKG_HASH` | SHA-256 hash of `PKG_SOURCE`. The build system verifies this before using the file. |
+    | `PKG_MIRROR_HASH` | SHA-256 hash of the generated tarball (used with git/svn sources). |
+    | `PKG_SOURCE_PROTO` | Source control protocol: `git` or `svn`. Omit for tarball downloads. |
+    | `PKG_SOURCE_VERSION` | Git commit hash or SVN revision. When set, `PKG_VERSION` is auto-derived. |
+    | `PKG_SOURCE_DATE` | Date of the commit (`YYYY-MM-DD`). Used with `PKG_SOURCE_VERSION` to build `PKG_VERSION`. |
+    | `PKG_SOURCE_SUBDIR` | Subdirectory name inside the archive. Defaults to `$(PKG_NAME)-$(PKG_VERSION)`. |
+    | `PKG_LICENSE` | SPDX license expression (e.g., `GPL-2.0-only`, `MIT`). Propagated to `Package/Default`. |
+    | `PKG_LICENSE_FILES` | Path(s) to license file(s) within the source tree. |
+    | `PKG_CPE_ID` | Common Platform Enumeration identifier for vulnerability tracking. |
+    | `PKG_MAINTAINER` | Maintainer name and email. Shown in package metadata. |
+
+    **Tarball example:**
+
+    ```makefile
+    PKG_NAME:=lua
+    PKG_VERSION:=5.1.5
+    PKG_RELEASE:=11
+
+    PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
+    PKG_SOURCE_URL:=https://www.lua.org/ftp/
+    PKG_HASH:=2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333
+
+    PKG_LICENSE:=MIT
+    PKG_LICENSE_FILES:=COPYRIGHT
+    ```
+
+    **Git source example:**
+
+    ```makefile
+    PKG_NAME:=jsonfilter
+    PKG_RELEASE:=1
+
+    PKG_SOURCE_PROTO:=git
+    PKG_SOURCE_URL=$(PROJECT_GIT)/project/jsonpath.git
+    PKG_SOURCE_DATE:=2026-03-16
+    PKG_SOURCE_VERSION:=b9034210bd331749673416c6bf389cccd4e23610
+    PKG_MIRROR_HASH:=e8616b3eee53c6dd3420a7d800337e13a61e1333dfbd8551b50ab15bafd94a0e
+    ```
+
+    When `PKG_SOURCE_VERSION` is present, `PKG_VERSION` is automatically set to `<PKG_SOURCE_DATE>~<abbrev-commit>` by `download.mk`.
+  </Accordion>
+
+  <Accordion title="Build variables">
+    These variables control where and how the package is built.
+
+    | Variable | Default | Description |
+    |---|---|---|
+    | `PKG_BUILD_DIR` | `$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)` | Directory where the source is extracted and built. |
+    | `PKG_INSTALL_DIR` | `$(PKG_BUILD_DIR)/ipkg-install` | Staging directory for `make install` output (used when `PKG_INSTALL:=1`). |
+    | `PKG_BUILD_PARALLEL` | _(empty)_ | Set to `1` to enable parallel make. Set to `0` to force `-j1`. |
+    | `PKG_JOBS` | `-j1` or `$(MAKE_J)` | Derived from `PKG_BUILD_PARALLEL`. Passed to `$(MAKE)`. |
+    | `PKG_INSTALL` | _(unset)_ | Set to `1` to run `make install DESTDIR=$(PKG_INSTALL_DIR)` after compile. |
+    | `PKG_BUILD_FLAGS` | _(empty)_ | Space-separated flags to tune compiler/linker options. See [PKG_BUILD_FLAGS](#build-flags) below. |
+    | `PKG_CONFIG_DEPENDS` | _(empty)_ | List of `CONFIG_*` symbols that trigger a rebuild when changed. |
+    | `PKG_FILE_DEPENDS` | _(empty)_ | List of files that trigger a rebuild when changed. |
+    | `PKG_BUILD_DEPENDS` | _(empty)_ | Build-time-only package dependencies (not installed on target). |
+    | `USE_SOURCE_DIR` | _(unset)_ | Set to a path to use a local directory instead of a downloaded tarball. Sets `QUILT:=1`. |
+    | `PKG_SUBDIRS` | _(unset)_ | Passed as `SUBDIRS=` to `make` for packages with multiple subdirectories. |
+    | `MAKE_PATH` | `.` | Subdirectory within `PKG_BUILD_DIR` to run `make` in. |
+    | `CONFIGURE_PATH` | `.` | Subdirectory within `PKG_BUILD_DIR` to run `./configure` in. |
+
+    **Build flag values (`PKG_BUILD_FLAGS`):**
+
+    | Flag | Effect |
+    |---|---|
+    | `no-mips16` | Disable MIPS16 instruction set even when `CONFIG_USE_MIPS16` is set. |
+    | `gc-sections` | Add `-ffunction-sections -fdata-sections` and `-Wl,--gc-sections` to remove unused code. |
+    | `no-gc-sections` | Disable gc-sections even when `CONFIG_USE_GC_SECTIONS` is set globally. |
+    | `lto` | Enable link-time optimization (`-flto=auto`). |
+    | `no-lto` | Disable LTO even when `CONFIG_USE_LTO` is set globally. |
+    | `no-mold` | Disable mold linker for this package even when `CONFIG_USE_MOLD` is set. |
+
+    ```makefile
+    # Disable LTO for a package that is incompatible with it
+    PKG_BUILD_FLAGS:=no-lto
+
+    # Enable gc-sections to reduce binary size
+    PKG_BUILD_FLAGS:=gc-sections
+    ```
+  </Accordion>
+
+  <Accordion title="Build system helpers">
+    The build system provides default implementations for each build phase. Override only what differs from the defaults.
+
+    ### Standard build hooks
+
+    | Hook | Default implementation | When to override |
+    |---|---|---|
+    | `Build/Prepare` | Unpack source, apply patches | Rarely; use `PKG_UNPACK` instead |
+    | `Build/Configure` | Run `./configure` with `CONFIGURE_ARGS` | When extra flags are needed |
+    | `Build/Compile` | Run `$(MAKE) $(PKG_JOBS)` with `MAKE_FLAGS` | When non-standard targets are required |
+    | `Build/Install` | Run `make install DESTDIR=$(PKG_INSTALL_DIR)` | When `PKG_INSTALL:=1` is set |
+    | `Build/InstallDev` | _(empty)_ | To install headers/libs to staging dir for other packages to link against |
+    | `Build/Clean` | _(empty)_ | To add extra cleanup steps |
+
+    ### Configure arguments
+
+    `Build/Configure/Default` passes `CONFIGURE_ARGS` to `./configure`. Extend it:
+
+    ```makefile
+    CONFIGURE_ARGS += \
+      --disable-nls \
+      --enable-shared
+    ```
+
+    Autoconf boolean helpers:
+
+    ```makefile
+    CONFIGURE_ARGS += $(call autoconf_bool,CONFIG_MYPACKAGE_FEATURE,my-feature)
+    ```
+
+    ### Make variables
+
+    `Build/Compile/Default` passes `MAKE_VARS` and `MAKE_FLAGS` to `$(MAKE)`.
+
+    ```makefile
+    # MAKE_FLAGS always includes:
+    # $(TARGET_CONFIGURE_OPTS) CROSS="$(TARGET_CROSS)" ARCH="$(ARCH)"
+
+    # MAKE_VARS always includes:
+    # CFLAGS CXXFLAGS LDFLAGS with target values
+
+    # Extend for package-specific needs:
+    MAKE_FLAGS += MY_EXTRA_FLAG=1
+    ```
+
+    ### Include order
+
+    ```makefile
+    include $(TOPDIR)/rules.mk          # Always first
+
+    # ... PKG_* variable definitions ...
+
+    include $(INCLUDE_DIR)/package.mk   # Core package infrastructure
+    include $(INCLUDE_DIR)/cmake.mk     # Optional: use instead of autotools defaults
+    include $(INCLUDE_DIR)/host-build.mk  # Optional: also build a host tool
+    ```
+
+    <Warning>
+      `include $(INCLUDE_DIR)/cmake.mk` must come after `include $(INCLUDE_DIR)/package.mk`. It sets `PKG_BUILD_PARALLEL:=1` and `PKG_INSTALL:=1` automatically.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="BuildPackage macro">
+    `BuildPackage` is the entry point that registers a package with the build system. It must be called once per logical package, at the bottom of the Makefile.
+
+    ```makefile
+    $(eval $(call BuildPackage,pkgname))
+    ```
+
+    When called, `BuildPackage` does the following:
+
+    1. Evaluates `Package/Default` to set default field values.
+    2. Evaluates `Package/<pkgname>` to apply package-specific overrides.
+    3. Validates that `TITLE`, `CATEGORY`, `SECTION`, and `VERSION` are set.
+    4. Adds the package to `BUILD_PACKAGES`.
+    5. Wires up the build targets: `prepare`, `configure`, `compile`, `install`.
+
+    **Multiple packages from one Makefile:**
+
+    A single Makefile may produce multiple packages by calling `BuildPackage` multiple times:
+
+    ```makefile
+    $(eval $(call BuildPackage,liblua))
+    $(eval $(call BuildPackage,lua))
+    $(eval $(call BuildPackage,luac))
+    $(eval $(call HostBuild))   # Build a host version for use during build
+    ```
+
+    **`HostBuild` macro:**
+
+    When the package needs to produce a tool used by the build system itself (e.g., a code generator), add:
+
+    ```makefile
+    include $(INCLUDE_DIR)/host-build.mk
+
+    define Host/Compile
+      $(MAKE) -C $(HOST_BUILD_DIR) CC="$(HOSTCC)"
+    endef
+
+    define Host/Install
+      $(INSTALL_DIR) $(STAGING_DIR_HOST)/bin
+      $(INSTALL_BIN) $(HOST_BUILD_DIR)/mytool $(STAGING_DIR_HOST)/bin/
+    endef
+
+    $(eval $(call HostBuild))
+    ```
+  </Accordion>
+
+  <Accordion title="Package definition fields">
+    Fields inside `define Package/<name> ... endef` control package metadata, menuconfig placement, and dependency resolution.
+
+    | Field | Default | Description |
+    |---|---|---|
+    | `SECTION` | `opt` | opkg section (e.g., `base`, `libs`, `utils`, `net`, `lang`). |
+    | `CATEGORY` | `Extra packages` | Top-level menuconfig category. |
+    | `SUBMENU` | _(empty)_ | Optional submenu within the category. |
+    | `TITLE` | _(empty, required)_ | Short one-line description. |
+    | `URL` | `$(PKG_URL)` | Upstream project URL. |
+    | `DEPENDS` | _(empty)_ | Runtime dependency list (see syntax below). |
+    | `PROVIDES` | _(empty)_ | Virtual package names this package satisfies. |
+    | `CONFLICTS` | _(empty)_ | Packages that conflict with this one. |
+    | `EXTRA_DEPENDS` | _(empty)_ | Additional dependencies not resolved at build time. |
+    | `MAINTAINER` | `$(PKG_MAINTAINER)` | Maintainer name and email address. |
+    | `LICENSE` | `$(PKG_LICENSE)` | SPDX license expression. |
+    | `LICENSE_FILES` | `$(PKG_LICENSE_FILES)` | Paths to license files in the source. |
+    | `VARIANT` | _(empty)_ | Build variant name, for packages built multiple times with different options. |
+    | `DEFAULT_VARIANT` | _(empty)_ | Mark this variant as the default. |
+    | `BUILDONLY` | _(empty)_ | Set to `1` to build the package but not include it in the package repository. |
+    | `HIDDEN` | _(empty)_ | Set to `1` to hide from menuconfig. |
+    | `PKGARCH` | `$(ARCH_PACKAGES)` | Package architecture. Set to `all` for architecture-independent packages. |
+    | `ABI_VERSION` | _(empty)_ | ABI version appended to library `.so` filename. |
+    | `ALTERNATIVES` | _(empty)_ | Register alternative symlinks (update-alternatives). |
+    | `USERID` | _(empty)_ | Create a user/group for this package (`user:group` syntax). |
+
+    ### DEPENDS syntax
+
+    ```makefile
+    DEPENDS:=+libpthread +librt @TARGET_x86
+    ```
+
+    | Prefix | Meaning |
+    |---|---|
+    | `+pkg` | Runtime dependency; `pkg` is selected when this package is selected. |
+    | `+CONFIG_FOO:pkg` | Conditional dependency; only when `CONFIG_FOO` is set. |
+    | `@SYMBOL` | Config symbol condition; package only shown when `SYMBOL` is set. |
+    | `@TARGET_foo` | Only available for target `foo`. |
+
+    ```makefile
+    define Package/mypackage
+      SECTION:=utils
+      CATEGORY:=Utilities
+      TITLE:=My package
+      DEPENDS:=+libubox +libuci @!TARGET_uml
+      URL:=https://example.com/mypackage
+    endef
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Stamp files and build phases
+
+The build system uses stamp files in `$(PKG_BUILD_DIR)/` to track build state. Understanding these helps when debugging:
+
+| Stamp | Build phase | Created by |
+|---|---|---|
+| `.prepared` | Source unpacked, patches applied | `Build/Prepare` |
+| `.configured` | Configure step complete | `Build/Configure` |
+| `.built` | Compile and install steps complete | `Build/Compile` + `Build/Install` |
+| `$(STAGING_DIR)/stamp/...` | Dev files installed to staging | `Build/InstallDev` |
+
+Delete a stamp to force a phase to re-run:
+
+```bash
+rm build_dir/target-*/mypackage-*/.configured
+make package/mypackage/compile V=s
+```
+
+## Full Makefile example
+
+The following is the actual `package/utils/lua/Makefile`, showing a real-world package with a custom `Build/Compile`, multiple sub-packages, and a host build:
+
+```makefile
+include $(TOPDIR)/rules.mk
+
+PKG_NAME:=lua
+PKG_VERSION:=5.1.5
+PKG_RELEASE:=11
+
+PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
+PKG_SOURCE_URL:=https://www.lua.org/ftp/
+PKG_HASH:=2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333
+PKG_BUILD_PARALLEL:=1
+
+PKG_LICENSE:=MIT
+PKG_LICENSE_FILES:=COPYRIGHT
+PKG_CPE_ID:=cpe:/a:lua:lua
+
+PKG_BUILD_FLAGS:=no-lto
+
+include $(INCLUDE_DIR)/package.mk
+include $(INCLUDE_DIR)/host-build.mk
+
+define Package/lua
+  SECTION:=lang
+  CATEGORY:=Languages
+  SUBMENU:=Lua
+  TITLE:=Lua programming language (interpreter)
+  URL:=https://www.lua.org/
+  DEPENDS:=+liblua
+endef
+
+define Build/Configure
+endef
+
+define Build/Compile
+  $(MAKE) $(PKG_JOBS) -C $(PKG_BUILD_DIR) \
+    CC="$(TARGET_CROSS)gcc" \
+    CFLAGS="$(TARGET_CPPFLAGS) $(TARGET_CFLAGS)" \
+    MYLDFLAGS="$(TARGET_LDFLAGS)" \
+    linux
+endef
+
+define Package/lua/install
+  $(INSTALL_DIR) $(1)/usr/bin
+  $(INSTALL_BIN) $(PKG_INSTALL_DIR)/usr/bin/lua5.1 $(1)/usr/bin/
+  $(LN) lua5.1 $(1)/usr/bin/lua
+endef
+
+$(eval $(call BuildPackage,lua))
+$(eval $(call HostBuild))
+```
