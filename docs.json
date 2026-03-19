@@ -8,10 +8,6 @@
     "dark": "#516e82"
   },
   "favicon": "/favicon.svg",
-  "logo": {
-    "light": "/favicon.svg",
-    "dark": "/favicon.svg"
-  },
   "navbar": {
     "primary": {
       "type": "github",

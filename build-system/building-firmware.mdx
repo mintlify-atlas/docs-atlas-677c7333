@@ -102,9 +102,9 @@ Package repositories (`.ipk` or `.apk` files) are placed under `bin/packages/`.
 
 | Command | What it removes |
 |---------|------------------|
-| `make clean` | Build output: `build_dir/`, `staging_dir/` (except host tools), `bin/` |
+| `make clean` | Build output: `build_dir/`, `staging_dir/` (except host tools), `bin/`, build logs |
 | `make dirclean` | Everything `clean` removes plus the host tools and toolchain (`staging_dir/host/`, `staging_dir/toolchain-*/`) and the temporary directory |
-| `make distclean` | Not a defined target — use `dirclean` for the deepest clean |
+| `make distclean` | Everything `dirclean` removes, plus `.config*`, `dl/` (downloaded sources), `feeds/`, and signing keys |
 
 ```bash
 # Remove build output but keep the toolchain (faster next build)
@@ -112,10 +112,13 @@ make clean
 
 # Full clean including host tools and toolchain
 make dirclean
+
+# Complete reset: removes config, downloads, and feeds
+make distclean
 ```
 
 <Warning>
-  `make dirclean` removes the compiled toolchain. The next build will recompile tools and the toolchain from scratch, which can take 30–60 minutes.
+  `make dirclean` removes the compiled toolchain. The next build will recompile tools and the toolchain from scratch, which can take 30–60 minutes. `make distclean` additionally removes your `.config` and all downloaded sources — back up your config first.
 </Warning>
 
 ## First-build considerations

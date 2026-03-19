@@ -22,12 +22,12 @@ These fragments are combined using `scripts/kconfig.pl` to produce the final `.c
 | Make Target | Description |
 |-------------|-------------|
 | `make kernel_menuconfig` | Open the kernel's interactive ncurses configurator |
-| `make kernel_menuconfig SUBTARGET=<name>` | Configure for a specific subtarget |
+| `make kernel_nconfig` | Open the kernel's nconfig (alternative ncurses) configurator |
+| `make kernel_xconfig` | Open the kernel's Qt-based xconfig configurator |
 | `make kernel_oldconfig` | Update config to a newer kernel version non-interactively |
-| `make kernel_olddefconfig` | Set new options to their defaults when upgrading |
 
 <Tip>
-After running `kernel_menuconfig`, use `make kernel_menuconfig CONTROL=save` or manually diff the resulting config against the existing fragment to extract only your changes.
+After running `kernel_menuconfig`, diff the resulting config against the existing fragment to extract only your changes. The modified config is saved in the kernel build directory at `build_dir/target-*/linux-*/linux-*/.config`.
 </Tip>
 
 ## CONFIG_ Option Format

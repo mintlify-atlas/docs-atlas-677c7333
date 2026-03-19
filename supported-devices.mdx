@@ -7,20 +7,20 @@ OpenWrt supports a wide range of embedded devices and CPU architectures. Support
 
 To find out whether your specific device is supported and to download a pre-built image:
 
-<Columns cols={2}>
+<CardGroup cols={2}>
   <Card title="Firmware Selector" icon="download" href="https://firmware-selector.openwrt.org/">
     Search by device name or model to find and download the correct pre-built firmware image.
   </Card>
   <Card title="Hardware Database" icon="database" href="https://openwrt.org/supported_devices">
     Detailed device pages with installation instructions, supported features, and known limitations.
   </Card>
-</Columns>
+</CardGroup>
 
 ## Supported platforms
 
 The following major platform families are supported. Each corresponds to a directory under `target/linux/` in the source tree.
 
-<Columns cols={2}>
+<CardGroup cols={2}>
   <Card title="ath79 — Atheros AR7xxx/AR9xxx" icon="wifi">
     Atheros/Qualcomm MIPS-based SoCs widely used in consumer Wi-Fi routers. Covers the AR7xxx and AR9xxx series. Successor to the older `ar71xx` target.
   </Card>
@@ -69,7 +69,7 @@ The following major platform families are supported. Each corresponds to a direc
   <Card title="armsr — Generic ARM" icon="cpu">
     Generic ARM/ARM64 platform target for systems following the Server Base System Architecture (SBSA), including virtual machines and development boards.
   </Card>
-</Columns>
+</CardGroup>
 
 <Note>
   Additional targets exist in the source tree for more specialized hardware, including `bcm4908`, `bcm53xx`, `airoha`, `apm821xx`, `at91`, `bmips`, `gemini`, `imx`, `kirkwood`, `loongarch64`, `malta`, `microchipsw`, `mpc85xx`, `mxs`, `octeon`, `omap`, `qoriq`, `realtek`, `sifiveu`, `siflower`, `starfive`, `stm32`, `tegra`, `uml`, `zynq`, and others. See the `target/linux/` directory in the source tree for the full list.

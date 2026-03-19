@@ -99,10 +99,11 @@ The following variables are defined by the OpenWrt build infrastructure (primari
     | `MKHASH` | OpenWrt hash utility |
     | `CP` | `cp -fpR` |
     | `LN` | `ln -sf` |
-    | `INSTALL_BIN` | `install -m0755` |
-    | `INSTALL_DATA` | `install -m0644` |
-    | `INSTALL_CONF` | `install -m0600` |
-    | `INSTALL_DIR` | `install -d -m0755` |
+    | `INSTALL_BIN` | `install -m0755` — install an executable |
+    | `INSTALL_SUID` | `install -m4755` — install a setuid executable |
+    | `INSTALL_DATA` | `install -m0644` — install a data file |
+    | `INSTALL_CONF` | `install -m0600` — install a config file (owner-read-only) |
+    | `INSTALL_DIR` | `install -d -m0755` — create a directory |
     | `PYTHON` | `python3` |
   </Accordion>
 </AccordionGroup>

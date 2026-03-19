@@ -167,11 +167,11 @@ make package/curl/compile V=s
 | Command | What it removes |
 |---------|----------------|
 | `make clean` | Build output (`build_dir/`, `bin/`) |
-| `make dirclean` | Everything `clean` removes, plus the cross-toolchain and host tools |
-| `make distclean` | Everything, including `.config` and downloaded sources |
+| `make dirclean` | Everything `clean` removes, plus the cross-toolchain and host tools in `staging_dir/` |
+| `make distclean` | Everything `dirclean` removes, plus `.config*`, `dl/` (downloaded sources), `feeds/`, and signing keys |
 
 <Warning>
-  `make distclean` removes your `.config` file. Save it first with `cp .config my-config.backup`.
+  `make distclean` removes your `.config` file and all downloaded source archives. Save your config first: `cp .config my-config.backup`.
 </Warning>
 
 ## Next steps
